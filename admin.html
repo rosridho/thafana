@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel Internal · Thafana Syar'i</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2F2A2C">
+  <link rel="icon" href="img/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Marcellus&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/dasar.css">
+  <link rel="stylesheet" href="css/panel.css">
+</head>
+<body class="panel">
+  <!-- Layar masuk -->
+  <section id="layar-login" class="sembunyi">
+    <div class="login-kiri">
+      <div class="login-bingkai">
+        <div class="mini login-label">BOUTIQUE &amp; OPERATIONS</div>
+        <img src="img/logo.jpg" alt="Logo Thafana Syar'i" class="login-logo">
+        <div class="ornamen"></div>
+        <h2>Be Syar'i With Thafana</h2>
+        <p class="redup kecil">Sistem manajemen katalog, batch PO, pesanan, dan kemitraan.</p>
+      </div>
+    </div>
+    <div class="login-kanan">
+      <form id="f-login" class="login-form" novalidate>
+        <div class="merek-panel">Thafana Syar'i</div>
+        <h3>Masuk ke Panel Internal</h3>
+        <p class="redup kecil mb16">Untuk staf, pemilik, penulis dakwah, dan mitra Thafana.</p>
+        <div class="fld"><label for="l-email">Email</label><input class="inp" id="l-email" name="email" type="text" autocomplete="username" placeholder="nama@email.com"></div>
+        <div class="fld"><label for="l-sandi">Kata sandi</label>
+          <div class="inp-ikon"><input class="inp" id="l-sandi" name="sandi" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi"><button type="button" class="btn hantu ikon kecil" id="l-lihat" aria-label="Tampilkan sandi"></button></div></div>
+        <div id="l-galat"></div>
+        <button class="btn penuh" type="submit" id="l-masuk">Masuk</button>
+        <p class="kecil redup mt16 tengah">Lupa sandi? Hubungi Pemilik toko untuk reset.<br><a href="index.html">← Kembali ke toko</a></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Layar panel -->
+  <section id="layar-panel" class="sembunyi">
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-kepala"><div class="sb-avatar" id="sb-avatar">T</div><div style="min-width:0"><div class="sb-nama">Thafana Syar'i</div><div class="sb-peran" id="sb-peran"></div></div></div>
+      <nav id="sb-menu"></nav>
+      <div class="sb-kaki"><a href="index.html" target="_blank" rel="noopener" id="sb-toko"></a><button id="sb-keluar"></button></div>
+    </aside>
+    <div class="sb-latar" id="sb-latar"></div>
+    <div class="utama">
+      <header class="topbar">
+        <button class="btn hantu ikon" id="tb-menu" aria-label="Menu"></button>
+        <h1 id="tb-judul">Dashboard</h1>
+        <div class="spasi"></div>
+        <button class="btn hantu ikon" id="tb-segar" aria-label="Segarkan data" title="Segarkan data"></button>
+        <button class="tb-akun" id="tb-akun"><span class="sb-avatar kecil" id="tb-avatar">T</span><span id="tb-nama"></span></button>
+      </header>
+      <main id="isi" class="isi-panel"></main>
+    </div>
+  </section>
+
+  <script src="js/config.js"></script>
+  <script src="js/ikon.js"></script>
+  <script src="js/inti.js"></script>
+  <script src="js/qrcode.js"></script>
+  <script src="js/grafik.js"></script>
+  <script src="js/ekspor.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/hal-operasional.js"></script>
+  <script src="js/hal-produsen.js"></script>
+  <script src="js/hal-bisnis.js"></script>
+  <script src="js/hal-sistem.js"></script>
+  <script>Panel.mulai();</script>
+</body>
+</html>
