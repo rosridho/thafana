@@ -210,4 +210,10 @@ var Panel = {
 };
 /** Daftarkan halaman panel: hanya boleh dibuka bila menunya ada di boot (RBAC tampilan; server tetap memeriksa). */
 function halaman(id, def) { def.bolehkah = def.bolehkah || function () { return !!BOOT && BOOT.menu.some(function (m) { return m.id === (def.menu || id); }); }; def.kerangka = def.kerangka || 'tabel'; Router.daftar(id, def); }
+/** Rincian komisi per item: "Sett Gamis (M · Khiban Jumbo) ×2 · Rp 50.000/pcs → Rp 100.000". */
+function rincianKomisiHtml(r) {
+  if (!r || !r.length) return '';
+  return '<div class="rincian-komisi">' + r.map(function (x) { return '<div class="baris antara kecil"><span>' + esc(x.nama) + ' <span class="redup">' + esc([x.ukuran, x.warna].filter(String).join(' · ')) + ' ×' + x.qty + ' · ' + esc(x.aturan) + '</span></span><b>' + rp(x.nominal) + '</b></div>'; }).join('') + '</div>';
+}
+function ringkasAturan(r) { return (r || []).map(function (x) { return x.aturan; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', '); }
 function setelahTulisPanel() { Panel.segarBadge(); }

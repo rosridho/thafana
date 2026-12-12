@@ -200,7 +200,7 @@ function formPO(o, c) {
         var p = pPeta[$('#po-tambah', wadah).value]; if (!p) return toast('Pilih produk dulu.', 'peringatan');
         var vv = (p.varian || []).filter(function (v) { return benarAktif(v.aktif); });
         if (!vv.length) return toast('Produk ini belum punya varian aktif.', 'peringatan');
-        vv.forEach(function (v) { var inf = st.info[v.id]; st.item.push({ varian_id: v.id, produk_id: p.id, nama: p.nama, ukuran: v.ukuran, warna: v.warna, qty: inf ? inf.qty : 0, harga_modal: v.harga_modal, rekap: false }); });
+        vv.forEach(function (v) { var inf = st.info[v.id]; st.item.push({ varian_id: v.id, produk_id: p.id, nama: p.nama, ukuran: labelVar(v), warna: v.warna, qty: inf ? inf.qty : 0, harga_modal: v.harga_modal, rekap: false }); });
         return gambar();
       }
       if (e.target.closest('#po-isi-ulang')) muatRekap(true);

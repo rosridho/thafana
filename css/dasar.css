@@ -158,3 +158,18 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   .tidak-cetak, #toast-wadah, #bilah-muat, .navbawah, .sidebar, .topbar { display: none !important; }
   .kartu { box-shadow: none; border: 1px solid #ddd; }
 }
+
+/* ---------- Dalil per ayat/hadits (toko & pratinjau panel) — v1.1 ---------- */
+.dalil-daftar { display: flex; flex-direction: column; gap: 16px; margin: 18px 0 22px; }
+.dalil-blok { margin: 0; background: #FFFDF8; border: 1px solid var(--garis); border-top: 3px solid var(--emas); border-radius: 14px; padding: 14px 18px 16px; }
+.dalil-sumber { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--sage-tua); letter-spacing: .01em; margin-bottom: 6px; }
+.dalil-sumber .ik { color: var(--emas); }
+.dalil-blok .arab { font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif; font-size: 25px; line-height: 2.15; direction: rtl; text-align: justify; text-align-last: right; word-spacing: .06em; margin: 4px 0 10px; color: var(--arang); overflow-wrap: anywhere; }
+.dalil-blok .terjemah { font-size: 14px; line-height: 1.75; color: #4b4245; text-align: justify; hyphens: auto; -webkit-hyphens: auto; margin: 0; padding-top: 10px; border-top: 1px dashed var(--garis); }
+.dalil-ket { margin-top: 6px; font-size: 11.5px; color: var(--abu); font-style: italic; }
+textarea[lang="ar"] { font-family: 'Amiri', 'Scheherazade New', serif; font-size: 20px; line-height: 2; }
+@media (max-width: 640px) {
+  .dalil-blok { padding: 12px 14px 14px; border-radius: 12px; }
+  .dalil-blok .arab { font-size: 22px; line-height: 2.05; }
+  .dalil-blok .terjemah { font-size: 13.5px; }
+}

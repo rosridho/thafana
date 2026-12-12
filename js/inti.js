@@ -11,6 +11,10 @@ function $$(s, el) { return Array.prototype.slice.call((el || document).querySel
 function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function rp(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + 'Rp ' + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function rpSingkat(n) { n = Number(n) || 0; var a = Math.abs(n); return (n < 0 ? '-' : '') + (a >= 1e9 ? (a / 1e9).toFixed(1).replace('.0', '') + ' M' : a >= 1e6 ? (a / 1e6).toFixed(1).replace('.0', '') + ' jt' : a >= 1e3 ? Math.round(a / 1e3) + ' rb' : a); }
+/** Label varian: "M · Khiban Jumbo" bila varian punya pilihan kedua. */
+function labelVar(v) { return v ? String(v.ukuran || '') + (v.opsi ? ' · ' + v.opsi : '') : ''; }
+/** Baca angka rupiah dari teks bebas: "RP 878.000" → 878000, "1.008.000" → 1008000. */
+function angkaRp(t) { return Number(String(t || '').replace(/[^\d]/g, '')) || 0; }
 function angka(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 var BLN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -34,6 +38,66 @@ function lencana(status) {
     'Diproses': 'l-proses', 'Dikirim': 'l-kirim', 'Siap Cair': 'l-proses', 'Produksi': 'l-proses', 'Terkirim': 'l-proses', 'Dikonfirmasi': 'l-proses', 'Dikirim Produsen': 'l-proses', 'Siap Kirim': 'l-sukses', 'Dikemas': 'l-proses', 'Buka': 'l-po', 'Antri': 'l-menunggu',
     'Draf': 'l-draf', 'Baru': 'l-primer', 'Bronze': 'l-bronze', 'Silver': 'l-silver', 'Gold': 'l-gold' };
   return '<span class="lencana ' + (m[status] || '') + '">' + esc(status || '-') + '</span>';
+}
+// ---------------- Dalil: pecah teks Arab & terjemahan per ayat/hadits ----------------
+var HURUF_AR = '؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿';
+function rapikanSumberDalil(t) { t = String(t || '').replace(/\s+/g, ' ').replace(/^[\s\-–—:;,.]+|[\s\-–—:;,]+$/g, '').trim(); var m = t.match(/^\((.*)\)$/); return m ? m[1].trim() : t; }
+function kunciSumberDalil(t) { return String(t || '').split('(')[0].replace(/\s+/g, ' ').replace(/[\s\-–—:;,]+$/, '').trim(); }
+/** Teks Arab berisi beberapa dalil yang masing-masing diawali (atau diakhiri) sumbernya, mis. "QS. An-Nur: 31 ... HR. Muslim no. 2128 ...". */
+function pecahArab(teks) {
+  teks = String(teks || '').trim(); if (!teks) return [];
+  if (!new RegExp('[' + HURUF_AR + ']').test(teks)) return [{ sumber: '', arab: teks }];
+  var re = new RegExp('[A-Za-z(\\[][^' + HURUF_AR + '\\n]*', 'g'), seg = [], akhir = 0, m;
+  while ((m = re.exec(teks))) {
+    if (!/[A-Za-z]{2,}/.test(m[0])) continue;
+    if (m.index > akhir) seg.push({ t: 'A', s: teks.slice(akhir, m.index) });
+    seg.push({ t: 'L', s: m[0] }); akhir = m.index + m[0].length;
+  }
+  if (akhir < teks.length) seg.push({ t: 'A', s: teks.slice(akhir) });
+  var rapi = [];
+  seg.forEach(function (x) { if (x.t === 'A' && !x.s.trim() && !/\n/.test(x.s)) return; if (x.t === 'A' && !x.s.trim()) return; var l = rapi[rapi.length - 1]; if (l && l.t === x.t) l.s += ' ' + x.s; else rapi.push({ t: x.t, s: x.s }); });
+  var diAkhir = rapi.length && rapi[0].t === 'A', out = [];
+  rapi.forEach(function (x, i) {
+    if (x.t !== 'A') return;
+    var lab = diAkhir ? rapi[i + 1] : rapi[i - 1];
+    out.push({ sumber: lab && lab.t === 'L' ? rapikanSumberDalil(lab.s) : '', arab: x.s.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() });
+  });
+  return out;
+}
+function bersihkanTerjemah(t, sumber) {
+  t = String(t || '').trim();
+  var k = kunciSumberDalil(sumber);
+  if (k && t.toLowerCase().indexOf(k.toLowerCase()) === 0) t = t.slice(k.length);
+  else { var g = t.match(/^(?:QS|Q\.S|HR|H\.R)\.?\s[^"“\-–—]*?(?=\s[-–—]\s|["“])/i); if (g) t = t.slice(g[0].length); }
+  t = t.replace(/^\s*(\([^)]*\))?\s*[-–—:]?\s*/, '');
+  var ket = '', m = t.match(/^(terjemah(?:an)?\s+(?:kemenag(?:\s+ri)?|bebas(?:\s+penyusun)?|resmi(?:\s+\S+)?|lpmq|\S+\s+ri)|terj\.\s*\S+)\s*[:.,\-–—]?\s*/i);
+  if (m) { ket = m[1].charAt(0).toUpperCase() + m[1].slice(1); t = t.slice(m[0].length); }
+  return { terjemah: t.trim(), ket: ket };
+}
+/** Pasangkan terjemahan ke tiap blok: cocokkan sumbernya, lalu per paragraf, lalu per label QS/HR. */
+function pecahDalil(arab, terjemah) {
+  var blok = pecahArab(arab), t = String(terjemah || '').trim();
+  if (!blok.length) return t ? [{ sumber: '', arab: '', terjemah: t, ket: '' }] : [];
+  if (!t) return blok;
+  var pasang = function (potong) { potong.forEach(function (x, i) { var b = bersihkanTerjemah(x, blok[i].sumber); blok[i].terjemah = b.terjemah; blok[i].ket = b.ket; }); return blok; };
+  if (blok.length === 1) return pasang([t]);
+  var low = t.toLowerCase(), pos = [], dari = 0, ok = true;
+  blok.forEach(function (b) { var k = kunciSumberDalil(b.sumber).toLowerCase(), i = k ? low.indexOf(k, dari) : -1; if (i < 0) ok = false; else dari = i + k.length; pos.push(i); });
+  var iris = function (ps) { return ps.map(function (p0, i) { return t.slice(p0, i + 1 < ps.length ? ps[i + 1] : t.length); }); };
+  if (ok) return pasang(iris(pos));
+  var par = t.split(/\n\s*\n/).map(function (x) { return x.trim(); }).filter(String);
+  if (par.length === blok.length) return pasang(par);
+  var re = /(^|[\s"”])((?:QS|Q\.S|HR|H\.R)\.?\s)/gi, ps = [], m;
+  while ((m = re.exec(t))) ps.push(m.index + m[1].length);
+  if (ps.length === blok.length) return pasang(iris(ps));
+  blok[blok.length - 1].terjemah = t; return blok;
+}
+function dalilHtml(blok) {
+  return '<div class="dalil-daftar">' + blok.map(function (b) {
+    return '<figure class="dalil-blok">' + (b.sumber ? '<figcaption class="dalil-sumber">' + ikon('book-open', 's') + '<span>' + esc(b.sumber) + '</span></figcaption>' : '') +
+      (b.arab ? '<p class="arab" dir="rtl" lang="ar">' + esc(b.arab).replace(/\n/g, '<br>') + '</p>' : '') +
+      (b.terjemah ? '<p class="terjemah">' + esc(b.terjemah).replace(/\n/g, '<br>') + '</p>' : '') + (b.ket ? '<div class="dalil-ket">' + esc(b.ket) + '</div>' : '') + '</figure>';
+  }).join('') + '</div>';
 }
 function kosong(judul, pesan, ik, tombol) { return '<div class="kosong"><div class="ilus">' + ikon(ik || 'package', 'xl') + '</div><h3>' + esc(judul) + '</h3><p>' + esc(pesan || '') + '</p>' + (tombol || '') + '</div>'; }
 function kerangka(jenis) {
@@ -138,7 +202,7 @@ var Muat = { n: 0, el: null,
 var BACA = {};
 function aksiBaca(daftar) { daftar.split(/\s+/).forEach(function (a) { if (a) BACA[a] = 1; }); }
 aksiBaca('toko.boot toko.katalog toko.produk toko.invoice pesanan.lacak dokumen.verifikasi dakwah.publik dakwah.baca po.publik voucher.cek ' +
-  'auth.boot dash.data produk.list batch.list batch.rekap pesanan.list pesanan.detail berkas.lihat po.list po.detail po.kebutuhan produsen.list hutang.kartu alokasi.lihat kirim.list retur.list ' +
+  'auth.boot dash.data produk.list seri.list batch.list batch.rekap pesanan.list pesanan.detail berkas.lihat po.list po.detail po.kebutuhan produsen.list hutang.kartu alokasi.lihat kirim.list retur.list ' +
   'pelanggan.list pelanggan.detail mitra.list skema.list komisi.list pencairan.list mitra.beranda mitra.riwayat materi.list dakwah.list pengeluaran.list voucher.list laporan.data ' +
   'setelan.list pengguna.list notif.antrean log.list migrasi.tab migrasi.pindai');
 function ApiError(code, message, fields) { this.code = code || 'SERVER'; this.message = message || 'Terjadi kesalahan.'; this.fields = fields || null; }

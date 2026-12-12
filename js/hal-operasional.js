@@ -110,7 +110,7 @@ function bukaPesanan(id, c) {
               (b.status === 'Menunggu' && verif ? '<div class="fld mt8" style="margin-bottom:8px"><label class="kecil">Nominal diterima (cek mutasi)</label><input class="inp" data-rp inputmode="numeric" data-nominal="' + esc(b.id) + '" value="' + angka(b.nominal) + '"></div><div class="baris"><button class="btn sukses kecil" data-terima="' + esc(b.id) + '">' + ikon('circle-check', 's') + ' Verifikasi</button><button class="btn bahaya-garis kecil" data-tolak="' + esc(b.id) + '">' + ikon('circle-x', 's') + ' Tolak</button></div>' : '<div class="tebal mt8">' + rp(b.nominal) + '</div>') +
               (b.catatan ? '<div class="kecil redup mt8">' + esc(b.catatan) + '</div>' : '') + '</div></div>';
           }).join('') : '<p class="kecil redup">Belum ada pembayaran.</p>') + '</div>' +
-          (d.komisi.length ? '<div class="blok"><h4>Komisi mitra</h4>' + d.komisi.map(function (k) { return '<div class="baris antara kecil"><span>' + esc(k.id) + ' · ' + k.persen + '% dari ' + rp(k.dasar) + '</span><span>' + rp(k.nominal) + ' ' + lencana(k.status) + '</span></div>'; }).join('') + '</div>' : '');
+          (d.komisi.length ? '<div class="blok"><h4>Komisi mitra</h4>' + d.komisi.map(function (k) { return '<div class="baris antara kecil"><span>' + esc(k.id) + ' · dasar ' + rp(k.dasar) + '</span><span>' + rp(k.nominal) + ' ' + lencana(k.status) + '</span></div>' + rincianKomisiHtml(k.rincian); }).join('') + '</div>' : '');
         L.setKaki('<a class="btn hantu kecil" href="' + linkInvoice(p.id, d.sig) + '" target="_blank" rel="noopener">' + ikon('file-text', 's') + ' Invoice</a><button class="btn hantu kecil" data-salin-inv>' + ikon('link', 's') + ' Salin link invoice</button>' +
           (boleh && p.status !== 'Batal' && p.status !== 'Selesai' ? '<button class="btn hantu kecil" data-ubah>' + ikon('pencil', 's') + ' Ubah</button><button class="btn bahaya-garis kecil" data-batal>' + ikon('ban', 's') + ' Batalkan</button>' : '') +
           '<a class="btn wa kecil" target="_blank" rel="noopener" href="' + waUrl(p.hp, 'Assalamu\'alaikum ' + p.nama + ', berikut invoice pesanan ' + p.id + ': ' + d.link) + '">' + ikon('message-circle', 's') + ' Kirim WA</a>');
@@ -138,7 +138,7 @@ function catatBayarAdmin(p, sig, sisa, selesai) {
 function formPesananWA(c) {
   Q('produk.list').then(function (produk) {
     var opsiVarian = [];
-    produk.filter(function (p) { return p.aktif; }).forEach(function (p) { p.varian.filter(function (v) { return v.aktif; }).forEach(function (v) { opsiVarian.push([v.id, p.nama + ' · ' + v.ukuran + ' · ' + v.warna + (p.tipe === 'PO' ? ' (PO)' : ' (stok ' + v.stok + ')'), p.harga]); }); });
+    produk.filter(function (p) { return p.aktif; }).forEach(function (p) { p.varian.filter(function (v) { return v.aktif; }).forEach(function (v) { opsiVarian.push([v.id, p.nama + ' · ' + labelVar(v) + (v.warna ? ' · ' + v.warna : '') + (p.tipe === 'PO' ? ' (PO)' : ' (stok ' + v.stok + ')'), v.harga || p.harga_dasar || p.harga]); }); });
     var baris = [{ varian_id: '', qty: 1 }];
     var ongkir = []; try { ongkir = (BOOT.toko && BOOT.toko.ongkir) || []; } catch (e) { }
     var gambarItem = function (el) {
@@ -243,81 +243,7 @@ function bukaBatch(id, c, daftar) {
 }
 
 // ================= PRODUK & STOK =================
-halaman('produk', {
-  judul: 'Produk & Stok', muat: function () { return [['produk.list']]; },
-  render: function (c) {
-    return Q('produk.list').then(function (produk) {
-      var s = c.hst; s.q = s.q || ''; s.tipe = s.tipe || ''; var boleh = adalah('OWNER', 'ADMIN');
-      var saring = function () { var q = s.q.toLowerCase(); return produk.filter(function (p) { return (!s.tipe || p.tipe === s.tipe) && (!q || (p.nama + ' ' + p.kategori + ' ' + p.id).toLowerCase().indexOf(q) >= 0); }); };
-      var kolom = [
-        { l: 'Produk', k: 'nama', f: function (p) { return '<div class="baris">' + fotoKecil(p.foto[0]) + '<div><b>' + esc(p.nama) + '</b><span class="kecil redup">' + esc(p.id + ' · ' + p.kategori) + '</span></div></div>'; } },
-        { l: 'Tipe', k: 'tipe', f: function (p) { return lencana(p.tipe === 'PO' ? 'PO' : 'Ready') + (p.aktif ? '' : ' <span class="lencana l-batal">Nonaktif</span>'); } },
-        { l: 'Harga', k: 'harga', rp: true },
-        { l: 'Varian', f: function (p) { return p.varian.length + ' (' + p.ukuran.join('/') + ')'; } },
-        { l: 'Stok', k: 'stok', kanan: true, f: function (p) { var tipis = p.varian.filter(function (v) { return v.aktif && v.stok > 0 && v.stok <= 2; }).length; return '<b>' + p.stok + '</b>' + (p.tipe === 'Ready' && tipis ? '<span class="kecil turun">' + tipis + ' varian menipis</span>' : ''); } },
-        { l: 'Batch aktif', f: function (p) { return p.batch ? '<a href="#/batch?id=' + esc(p.batch.id) + '">' + esc(p.batch.id) + '</a><span class="kecil redup">' + p.batch.terpesan + ' pcs terpesan' + (p.batch.moq ? ' / min. ' + p.batch.moq : '') + '</span>' : '-'; } }
-      ];
-      Ekspor.daftar('stok', function () { var b = []; saring().forEach(function (p) { p.varian.forEach(function (v) { b.push({ produk: p.nama, tipe: p.tipe, ukuran: v.ukuran, warna: v.warna, sku: v.sku, stok: v.stok, modal: v.harga_modal, harga: p.harga }); }); }); return { nama: 'stok-produk', judul: 'Stok per Varian', kolom: [{ l: 'Produk', k: 'produk' }, { l: 'Tipe', k: 'tipe' }, { l: 'Ukuran', k: 'ukuran' }, { l: 'Warna', k: 'warna' }, { l: 'SKU', k: 'sku' }, { l: 'Stok', k: 'stok' }, { l: 'Harga jual', k: 'harga', rp: true }].concat(bolehModal() ? [{ l: 'Harga modal', k: 'modal', rp: true }] : []), baris: b }; });
-      c.el.innerHTML = KH('Produk & Stok', 'Kelola katalog, foto, varian ukuran-warna, harga, dan stok.', Ekspor.tombol('stok') + (boleh ? '<button class="btn kecil" id="b-produk-baru">' + ikon('plus', 's') + ' Tambah Produk</button>' : '')) +
-        '<div class="bilah-alat"><label class="cari">' + ikon('search', 's') + '<input class="inp" id="pr-cari" placeholder="Cari nama, kategori, kode" value="' + esc(s.q) + '"></label><select class="inp" id="pr-tipe"><option value="">Semua tipe</option><option value="PO"' + (s.tipe === 'PO' ? ' selected' : '') + '>Pre-order</option><option value="Ready"' + (s.tipe === 'Ready' ? ' selected' : '') + '>Ready</option></select></div><div id="pr-tabel"></div>';
-      var tampil = function () { $('#pr-tabel', c.el).innerHTML = tabel(kolom, saring(), { id: 'id', kosong: ['Belum ada produk', 'Tambahkan produk pertama Anda.', 'shirt'] }); };
-      tampil();
-      $('#pr-cari', c.el).addEventListener('input', debounce(function (e) { s.q = e.target.value.trim(); tampil(); }, 150));
-      $('#pr-tipe', c.el).onchange = function (e) { s.tipe = e.target.value; tampil(); };
-      c.on('click', 'tr[data-id]', function (e, tr) { var p = produk.filter(function (x) { return x.id === tr.getAttribute('data-id'); })[0]; if (boleh) formProduk(p); else lihatStok(p); });
-      var nb = $('#b-produk-baru', c.el); if (nb) nb.onclick = function () { formProduk(null); };
-    });
-  }
-});
-function lihatStok(p) {
-  Laci.buka({ judul: p.nama, isi: '<table class="tabel"><thead><tr><th>Ukuran</th><th>Warna</th><th>SKU</th><th class="kanan">Stok</th></tr></thead><tbody>' + p.varian.map(function (v) { return '<tr><td>' + esc(v.ukuran) + '</td><td><span class="swatch" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + esc(v.warna_hex || '#eee') + '"></span> ' + esc(v.warna) + '</td><td>' + esc(v.sku) + '</td><td class="kanan"><b>' + v.stok + '</b></td></tr>'; }).join('') + '</tbody></table>' });
-}
-function formProduk(p) { Q('produsen.list', {}).then(function (prd) { formProdukIsi(p, prd); }, galat); }
-function formProdukIsi(p, prd) {
-  var modal = bolehModal(), foto = p ? p.foto.slice() : [], varian = p ? p.varian.map(function (v) { return Object.assign({}, v); }) : [];
-  var kat = (BOOT.toko.kategori || []).filter(String);
-  var gambarFoto = function (el) {
-    el.innerHTML = '<div class="foto-daftar">' + foto.map(function (f, i) { return '<div class="foto-item"><img src="' + esc(gambar(f, 300)) + '" alt=""><button type="button" data-hapus-foto="' + i + '" aria-label="Hapus foto">' + ikon('x', 's') + '</button></div>'; }).join('') + '<button type="button" class="foto-tambah" data-tambah-foto aria-label="Tambah foto">' + ikon('camera') + '</button></div><span class="bantu">Foto pertama menjadi sampul. Disimpan di Google Drive, dikompres otomatis.</span>';
-  };
-  var gambarVarian = function (el) {
-    el.innerHTML = '<div class="baris wrap mb8"><input class="inp" style="max-width:220px" id="gen-ukuran" placeholder="Ukuran: S,M,L,XL"><input class="inp" style="max-width:260px" id="gen-warna" placeholder="Warna: Dusty Pink #D8A7B1, Sage #8FA58A"><button type="button" class="btn sek kecil" data-gen>' + ikon('layers', 's') + ' Buat kombinasi</button></div>' +
-      (varian.length ? '<div class="tabel-wrap"><table class="tabel matriks-varian"><thead><tr><th>Ukuran</th><th>Warna</th><th>Hex</th><th>Stok</th>' + (modal ? '<th>Harga modal</th>' : '') + '<th>Aktif</th></tr></thead><tbody>' + varian.map(function (v, i) {
-        return '<tr><td><input class="inp mini" data-vi="' + i + '" data-k="ukuran" value="' + esc(v.ukuran) + '" style="width:64px"' + (v.id ? ' readonly' : '') + '></td><td><input class="inp mini" data-vi="' + i + '" data-k="warna" value="' + esc(v.warna) + '"' + (v.id ? ' readonly' : '') + '></td><td><input class="inp mini" type="color" data-vi="' + i + '" data-k="warna_hex" value="' + esc(v.warna_hex || '#D8A7B1') + '" style="width:48px;padding:2px"></td>' +
-          '<td><input class="inp mini" type="number" min="0" data-vi="' + i + '" data-k="stok" value="' + (v.stok || 0) + '" style="width:80px"></td>' + (modal ? '<td><input class="inp mini" data-rp inputmode="numeric" data-vi="' + i + '" data-k="harga_modal" value="' + angka(v.harga_modal || 0) + '" style="width:110px"></td>' : '') +
-          '<td><label class="saklar"><input type="checkbox" data-vi="' + i + '" data-k="aktif"' + (v.aktif !== false ? ' checked' : '') + '><span></span></label></td></tr>';
-      }).join('') + '</tbody></table></div>' : '<p class="kecil redup">Belum ada varian. Isi ukuran dan warna lalu tekan Buat kombinasi.</p>');
-  };
-  bukaForm({ judul: p ? 'Ubah produk ' + p.id : 'Tambah produk', data: p || { tipe: 'Ready', aktif: true }, label: 'Simpan Produk',
-    fields: [{ n: 'nama', l: 'Nama produk', wajib: true, penuh: true }, { n: 'kategori', l: 'Kategori', t: 'select', opsi: kat, wajib: true }, { n: 'tipe', l: 'Tipe jual', t: 'select', opsi: [['Ready', 'Ready (stok siap kirim)'], ['PO', 'Pre-order per batch']] },
-      { n: 'produsen_id', l: 'Produsen utama', t: 'select', kosong: 'Belum ditentukan', opsi: prd.filter(function (x) { return benarAktif(x.aktif) || (p && x.id === p.produsen_id); }).map(function (x) { return [x.id, x.nama]; }), bantu: 'Kebutuhan PO produk ini dikelompokkan ke produsen tersebut.' },
-      { n: 'harga', l: 'Harga jual', t: 'rp', wajib: true }, { n: 'harga_coret', l: 'Harga coret (opsional)', t: 'rp' }, { n: 'bahan', l: 'Bahan', penuh: true }, { n: 'deskripsi', l: 'Deskripsi', t: 'textarea', penuh: true, baris: 4 },
-      { n: 'perawatan', l: 'Perawatan', t: 'textarea', baris: 2 }, { n: 'panduan_ukuran', l: 'Panduan ukuran', t: 'textarea', baris: 2, ph: 'S: LD 96 PB 135 | M: LD 100 PB 138' }, { n: 'aktif', l: 'Tampilkan di toko', t: 'cek', penuh: true },
-      { t: 'seksi', l: 'Foto' }, { t: 'html', html: '<div id="pf-foto"></div>' }, { t: 'seksi', l: 'Varian & stok' }, { t: 'html', html: '<div id="pf-varian"></div>' }],
-    siap: function (m) {
-      var ef = $('#pf-foto', m.el), ev = $('#pf-varian', m.el); gambarFoto(ef); gambarVarian(ev);
-      ef.addEventListener('click', function (e) {
-        var h = e.target.closest('[data-hapus-foto]'); if (h) { foto.splice(+h.getAttribute('data-hapus-foto'), 1); gambarFoto(ef); return; }
-        if (e.target.closest('[data-tambah-foto]')) unggahGambar('produk', $('[name=nama]', m.el).value || 'produk').then(function (id) { foto.push(id); gambarFoto(ef); toast('Foto terunggah.'); }, function (er) { if (er) galat(er); });
-      });
-      ev.addEventListener('input', function (e) { var t = e.target, i = t.getAttribute('data-vi'); if (i === null) return; var k = t.getAttribute('data-k'); varian[+i][k] = t.type === 'checkbox' ? t.checked : k === 'stok' ? +t.value || 0 : k === 'harga_modal' ? Number(t.value.replace(/\D/g, '')) || 0 : t.value; });
-      ev.addEventListener('change', function (e) { var t = e.target; if (t.type === 'checkbox' && t.getAttribute('data-vi') !== null) varian[+t.getAttribute('data-vi')].aktif = t.checked; });
-      ev.addEventListener('click', function (e) {
-        if (!e.target.closest('[data-gen]')) return;
-        var uk = $('#gen-ukuran', m.el).value.split(',').map(function (x) { return x.trim(); }).filter(String);
-        var wr = $('#gen-warna', m.el).value.split(',').map(function (x) { var mm = x.trim().match(/^(.*?)\s*(#[0-9a-fA-F]{6})?$/); return { nama: mm[1].trim(), hex: mm[2] || '#D8A7B1' }; }).filter(function (w) { return w.nama; });
-        if (!uk.length || !wr.length) return toast('Isi ukuran dan warna, pisahkan dengan koma.', 'peringatan');
-        var hm = Math.round((Number(String($('[name=harga]', m.el).value).replace(/\D/g, '')) || 0) * 0.6);
-        uk.forEach(function (u) { wr.forEach(function (w) { if (!varian.some(function (v) { return v.ukuran === u && v.warna === w.nama; })) varian.push({ ukuran: u, warna: w.nama, warna_hex: w.hex, stok: 0, harga_modal: hm, aktif: true }); }); });
-        gambarVarian(ev);
-      });
-    },
-    simpan: function (d) {
-      if (!varian.length) { toast('Tambahkan minimal satu varian.', 'peringatan'); return Promise.reject(null); }
-      d.foto = foto; d.varian = varian; d.aktif = !!d.aktif; if (p) d.id = p.id;
-      if (!modal) d.varian.forEach(function (v) { delete v.harga_modal; });
-      return T('produk.simpan', d).then(function (r) { toast('Produk ' + r.id + ' disimpan.'); Router.tampilkan({ diam: true }); });
-    } });
-}
+// Produk & Stok, Seri, dan form produk ada di hal-katalog.js
 
 // ================= PENERIMAAN & QC =================
 halaman('qc', {
@@ -452,7 +378,7 @@ function formRetur() {
   bukaForm({ judul: 'Ajukan retur', ukuran: 'sempit', label: 'Lanjut', fields: [{ n: 'pesanan_id', l: 'ID pesanan', wajib: true, penuh: true, ph: 'TS-2612-0001' }],
     simpan: function (f) {
       return Promise.all([T('pesanan.detail', { id: f.pesanan_id.trim().toUpperCase() }), Q('produk.list')]).then(function (h) {
-        var d = h[0], produk = h[1], semuaVar = []; produk.forEach(function (p) { p.varian.forEach(function (v) { semuaVar.push([v.id, p.nama + ' · ' + v.ukuran + ' · ' + v.warna + ' (stok ' + v.stok + ')', p.id]); }); });
+        var d = h[0], produk = h[1], semuaVar = []; produk.forEach(function (p) { p.varian.forEach(function (v) { semuaVar.push([v.id, p.nama + ' · ' + labelVar(v) + ' · ' + v.warna + ' (stok ' + v.stok + ')', p.id]); }); });
         setTimeout(function () {
           bukaForm({ judul: 'Retur ' + d.pesanan.id + ' · ' + d.pesanan.nama, label: 'Ajukan Retur',
             fields: [{ n: 'varian_id', l: 'Item yang diretur', t: 'select', wajib: true, penuh: true, opsi: d.item.map(function (i) { return [i.varian_id, i.nama + ' · ' + i.ukuran + ' · ' + i.warna + ' ×' + i.qty]; }) }, { n: 'qty', l: 'Jumlah', t: 'num', awal: 1, wajib: true },

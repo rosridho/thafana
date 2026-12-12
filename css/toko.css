@@ -97,7 +97,7 @@ body.toko { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 .opsi:hover { border-color: var(--primer); }
 .opsi.aktif { background: var(--pink); border-color: var(--primer); color: var(--primer); }
 .opsi[disabled] { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
-.pilih-warna { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.pilih-warna { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 4px; }
 .pilih-warna .opsi { white-space: nowrap; }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--garis); border-radius: 12px; background: var(--putih); }
 .stepper button { width: 38px; height: 38px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--primer); }
@@ -178,8 +178,9 @@ body.ada-bilah-beli { padding-bottom: calc(84px + env(safe-area-inset-bottom)); 
 .artikel-item h3 { font-family: var(--f-judul); font-weight: 400; font-size: 17px; line-height: 1.3; margin: 4px 0 2px; }
 .lencana.l-kat { background: var(--sage-muda); color: var(--sage-tua); }
 .artikel { padding: 16px; max-width: 720px; margin: 0 auto; }
-.artikel h1 { font-size: 28px; margin: 8px 0 12px; }
-.artikel .isi { font-size: 15.5px; line-height: 1.8; color: #3f3739; }
+.artikel h1 { font-size: 28px; margin: 8px 0 12px; overflow-wrap: break-word; }
+.artikel .isi { font-size: 15.5px; line-height: 1.85; color: #3f3739; }
+.artikel .isi p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
 .artikel .isi p { margin: 0 0 14px; }
 .blok-ayat { background: #FFFDF8; border: 1px solid var(--garis); border-radius: 14px; padding: 18px; margin: 16px 0; }
 .blok-ayat .arab { font-size: 24px; line-height: 2.1; text-align: right; }
@@ -247,4 +248,53 @@ body.ada-bilah-beli { padding-bottom: calc(84px + env(safe-area-inset-bottom)); 
   .wadah-isi { max-width: none; }
   .invoice { box-shadow: none; padding: 0; }
   .kaki-toko { display: none; }
+}
+
+/* ---------- v1.1: Pojok Dakwah rapi di HP ---------- */
+.blok-dalil p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.poster .arab-poster { text-align: center; font-size: 23px; line-height: 2.1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.poster blockquote { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 640px) {
+  .artikel { padding: 14px 14px 24px; }
+  .artikel h1 { font-size: 23px; line-height: 1.3; }
+  .artikel .isi { font-size: 15px; line-height: 1.8; }
+  .artikel .foto { border-radius: 12px !important; }
+  .artikel .baris.wrap .btn { flex: 1 1 auto; justify-content: center; }
+  .poster { margin: 12px; }
+  .poster > div { padding: 14px 12px; }
+  .poster .arab-poster { font-size: 20px; }
+  .poster blockquote { font-size: 16px; }
+  .artikel-item { padding: 10px; gap: 10px; }
+  .artikel-item .foto { width: 72px; height: 72px; }
+  .artikel-item h3 { font-size: 15.5px; }
+}
+
+/* ---------- v1.1: Koleksi / Seri & harga varian ---------- */
+.mulai { font-size: 11px; color: var(--abu); font-weight: 500; }
+.harga-sampai { font-weight: 600; }
+.pilih-opsi { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.pilih-opsi .opsi { border-radius: 12px; font-size: 13.5px; }
+.kartu-koleksi { display: flex; flex-direction: column; color: inherit; background: var(--putih); border-radius: var(--r-kartu); overflow: hidden; box-shadow: var(--bayang); }
+.kartu-koleksi .foto { aspect-ratio: 4/3; background: linear-gradient(160deg, var(--pink-muda), var(--emas-muda)); color: var(--primer); display: grid; place-items: center; }
+.kartu-koleksi .foto img { width: 100%; height: 100%; object-fit: cover; }
+.kartu-koleksi .info { padding: 12px 14px 14px; }
+.kartu-koleksi h3 { font-family: var(--f-judul); font-weight: 400; font-size: 20px; margin: 2px 0 4px; }
+.swatch-baris { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.swatch-baris i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+.grid-koleksi { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.hero-seri { display: grid; gap: 0; background: var(--putih); }
+.hero-seri .lookbook { display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 16px 0; scrollbar-width: none; }
+.hero-seri .lookbook::-webkit-scrollbar { display: none; }
+.hero-seri .lookbook .foto { aspect-ratio: 3/4; border-radius: 14px; overflow: hidden; scroll-snap-align: start; background: var(--pink-muda); }
+.hero-seri .lookbook img { width: 100%; height: 100%; object-fit: cover; }
+.hero-seri-teks { padding: 16px 16px 20px; }
+.hero-seri-teks h1 { margin: 4px 0 8px; }
+.warna-seri { display: flex; flex-wrap: wrap; gap: 10px; }
+.warna-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; color: var(--abu); width: 64px; text-align: center; }
+.warna-item img, .warna-item i { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--putih); box-shadow: 0 0 0 1px var(--garis); }
+.chip-seri { border-color: var(--emas); }
+@media (min-width: 900px) {
+  .hero-seri { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; border-radius: var(--r-kartu); margin: 16px 20px 0; overflow: hidden; }
+  .hero-seri .lookbook { grid-auto-columns: 48%; padding: 16px; }
+  .hero-seri-teks { padding: 24px 28px; }
 }
