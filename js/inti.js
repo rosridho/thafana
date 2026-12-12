@@ -278,7 +278,8 @@ var Data = {
   },
   _jaringan: function (a, p, k, latar) {
     var self = this, ep = this.epoch;
-    if (this.inflight[k]) return this.inflight[k];
+    // Permintaan latar boleh gagal diam-diam (hasil null), tapi pemanggil biasa yang ikut menumpang harus tetap menerima galatnya.
+    if (this.inflight[k]) return latar ? this.inflight[k].catch(function () { return null; }) : this.inflight[k];
     var pr = this._antre(a, p, latar).then(function (d) {
       delete self.inflight[k];
       if (ep !== self.epoch && latar) return d;
@@ -287,8 +288,8 @@ var Data = {
       self.simpanSesi();
       if (latar && lama && lama.h !== h && self.dipakai[k]) Router.segarkanDiam();
       return d;
-    }, function (er) { delete self.inflight[k]; if (latar) return null; throw er; });
-    this.inflight[k] = pr; return pr;
+    }, function (er) { delete self.inflight[k]; throw er; });
+    this.inflight[k] = pr; return latar ? pr.catch(function () { return null; }) : pr;
   },
   _antre: function (a, p, diam) {
     var self = this;
